@@ -79,6 +79,10 @@ jobs:
               r"^\s*(?:<details>\s*)?(?:<summary>\s*)?(#+\s*|\*\*)?\s*(?:[^\w\s<#*\-]+\s*)?"
               r"(agent verifies|to test)\b", re.I)
           BOX = re.compile(r"^\s*[-*]\s+\[[ xX]\]\s*(.*)$")
+          # A numbered or plain bullet is an item a person was meant to do, written
+          # in a shape testers cannot tick. Under TO TEST it counts as untagged, so
+          # the body gets a reminder and still gets labels for a person.
+          LIST_ITEM = re.compile(r"^\s*(?:\d+[.)]|[-*])\s+\S")
           TAG = re.compile(r"^\[(?:device|visual|experience|other:\s*[^\]\s][^\]]*)\]", re.I)
           HASH = re.compile(r"^\s*(#+)\s")
           BOLD_LABEL = re.compile(r"^\s*\*\*[^*]+\*\*:?\s*$")
@@ -115,6 +119,10 @@ jobs:
                           tt += 1
                           if not TAG.match(text):
                               untagged += 1
+                      continue
+                  if sec == "tt" and LIST_ITEM.match(raw):
+                      tt += 1
+                      untagged += 1
                       continue
                   head = HEAD.match(raw)
                   if head:
@@ -207,7 +215,7 @@ jobs:
               # Self-contained text: this workflow runs in public repos, so it links
               # to nothing private.
               if [ "${UNTAGGED:-0}" -gt 0 ]; then
-                LEAD="👋 ${UNTAGGED} item(s) under **TO TEST** have no reason tag."
+                LEAD="👋 ${UNTAGGED} item(s) under **TO TEST** are not \`- [ ]\` checkboxes starting with a reason tag."
               else
                 LEAD='👋 This issue has no testing section yet.'
               fi
