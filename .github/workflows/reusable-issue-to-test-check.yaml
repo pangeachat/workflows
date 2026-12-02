@@ -137,7 +137,7 @@ jobs:
                   if level == -1 and sec:
                       if "</details>" in low:
                           sec = None
-                      elif sec == "tt" and line:
+                      elif sec == "tt" and line and not line.startswith(">"):
                           tt += 1
                           untagged += 1
                       continue
@@ -146,9 +146,10 @@ jobs:
                       sec = None
                   elif line == "---" or BOLD_LABEL.match(raw) or re.search(r"</?details>|<summary>", low):
                       sec = None
-                  elif sec == "tt" and line and not h:
+                  elif sec == "tt" and line and not h and not line.startswith(">"):
                       # Anything else written under TO TEST (prose, a numbered or plain
-                      # bullet) is work for a person in a shape testers cannot tick.
+                      # bullet) is work for a person in a shape testers cannot tick. A
+                      # `>` line is the templates' guidance, not an item.
                       # It counts as untagged: a reminder, and labels for a person.
                       tt += 1
                       untagged += 1
