@@ -1,0 +1,262 @@
+# Issue bodies and the flags classify() in qa-unverified.py must give them.
+# The one test set for the body rules: scripts/test-hooks.sh runs every case, and the
+# close-time reusable in pangeachat/workflows, which cannot call the private script,
+# keeps a copy of these cases. Change a rule and its case here together.
+#
+# Format: a line `=== HUMAN=<0|1> AGENT=<0|1> UNTAGGED=<n> | <name>` starts a case; the
+# body is every line up to the next `===` line. Lines starting `#` before the first case
+# are this header. Inside a body, `#` lines are body text.
+
+=== HUMAN=1 AGENT=0 UNTAGGED=0 | tagged TO TEST item
+## TO TEST
+- [ ] [device] On an iPhone, a push arrives while the app is closed
+
+=== HUMAN=0 AGENT=0 UNTAGGED=1 | untagged TO TEST item
+## TO TEST
+- [ ] open the app
+
+=== HUMAN=0 AGENT=1 UNTAGGED=0 | Agent verifies item
+## Agent verifies
+- [ ] On staging web, tap a grammar correction; the hint is in L1
+
+=== HUMAN=0 AGENT=0 UNTAGGED=0 | empty Agent verifies box is not a step
+## Agent verifies
+- [ ]
+
+=== HUMAN=1 AGENT=1 UNTAGGED=0 | both sections, every TO TEST item tagged
+## Agent verifies
+- [ ] run the API check
+## TO TEST
+- [ ] [visual] card reads clearly in dark mode
+- [ ] [other: needs a Canvas test course] launch lands in the course
+
+=== HUMAN=1 AGENT=1 UNTAGGED=1 | one untagged item beside Agent verifies
+## Agent verifies
+- [ ] run the API check
+## TO TEST
+- [ ] [experience] feels responsive
+- [ ] check the colors
+
+=== HUMAN=0 AGENT=0 UNTAGGED=1 | empty other reason is not a tag
+## TO TEST
+- [ ] [other: ] empty reason
+
+=== HUMAN=0 AGENT=0 UNTAGGED=1 | unknown tag is not a tag
+## TO TEST
+- [ ] [phone] unknown tag
+
+=== HUMAN=0 AGENT=0 UNTAGGED=1 | tag must start the item
+## TO TEST
+- [ ] open the app [device]
+
+=== HUMAN=1 AGENT=0 UNTAGGED=0 | tags are case-insensitive; ticked untagged boxes are not counted
+## TO TEST
+- [x] open the app
+- [ ] [Device] on a Pixel
+
+=== HUMAN=1 AGENT=0 UNTAGGED=0 | ticked tagged item still counts
+## TO TEST
+- [x] [device] checked on an iPhone
+
+=== HUMAN=0 AGENT=1 UNTAGGED=0 | ticked Agent verifies step still counts
+## Agent verifies
+- [x] called the endpoint on staging
+
+=== HUMAN=0 AGENT=0 UNTAGGED=0 | checkboxes without a heading do not count (choreo#2581)
+## Deploy steps
+- [ ] set the secret
+
+=== HUMAN=0 AGENT=1 UNTAGGED=0 | collapsed Agent verifies keeps its inner heading
+Plain description.
+<details>
+<summary>Agent verifies</summary>
+
+### Staging web
+- [ ] call the endpoint on staging
+</details>
+
+=== HUMAN=0 AGENT=1 UNTAGGED=0 | adjacent details and summary tags
+<details><summary>Agent verifies</summary>
+
+- [ ] call the endpoint
+</details>
+
+=== HUMAN=0 AGENT=1 UNTAGGED=0 | bold Agent verifies label
+**Agent verifies**
+- [ ] call the endpoint on staging
+
+=== HUMAN=1 AGENT=0 UNTAGGED=0 | sub-heading inside TO TEST keeps the section
+## TO TEST
+### iOS
+- [ ] [device] Check iPhone
+
+=== HUMAN=0 AGENT=0 UNTAGGED=1 | items under a sub-heading still need tags
+## TO TEST
+### iOS
+- [ ] Check iPhone
+
+=== HUMAN=1 AGENT=0 UNTAGGED=0 | sub-heading under a bold TO TEST label keeps the section
+**TO TEST**
+### iOS
+- [ ] [device] on an iPhone
+
+=== HUMAN=1 AGENT=0 UNTAGGED=0 | a same-level heading ends TO TEST
+## TO TEST
+- [ ] [device] on an iPhone
+## Implementation
+- [ ] update the helper
+
+=== HUMAN=1 AGENT=0 UNTAGGED=0 | a bold-only label ends TO TEST
+## TO TEST
+- [ ] [device] Check iPhone
+**Implementation**
+- [ ] update helper
+
+=== HUMAN=1 AGENT=0 UNTAGGED=0 | another collapsed section ends TO TEST
+## TO TEST
+- [ ] [device] on an iPhone
+
+<details><summary>Implementation</summary>
+
+- [ ] update the helper
+</details>
+
+=== HUMAN=1 AGENT=0 UNTAGGED=0 | --- ends TO TEST
+## TO TEST
+- [ ] [device] on an iPhone
+---
+- [ ] later
+
+=== HUMAN=0 AGENT=1 UNTAGGED=0 | closing details ends Agent verifies
+<details><summary>Agent verifies</summary>
+- [ ] call it
+</details>
+- [ ] stray checkbox
+
+=== HUMAN=1 AGENT=0 UNTAGGED=0 | emoji before TO TEST is still the heading
+## ✅ TO TEST
+- [ ] [device] on an iPhone
+
+=== HUMAN=0 AGENT=0 UNTAGGED=2 | a hash room name at a line start is not a heading
+## TO TEST
+#general is the room to use
+- [ ] open it
+
+=== HUMAN=0 AGENT=0 UNTAGGED=0 | prose saying to test is not a heading
+Steps to test:
+- [ ] open the app
+
+=== HUMAN=0 AGENT=0 UNTAGGED=0 | a word that starts with test is not the heading
+**To testers:**
+- [ ] open the app
+
+=== HUMAN=1 AGENT=0 UNTAGGED=0 | a guidance comment between heading and items
+**TO TEST**
+
+<!--
+guidance
+-->
+
+- [ ] [device] on an iPhone
+
+=== HUMAN=0 AGENT=0 UNTAGGED=1 | an inline comment is removed
+## TO TEST
+- [ ] <!-- [device] --> open the app
+
+=== HUMAN=0 AGENT=1 UNTAGGED=1 | prose under TO TEST is an untagged item
+<details><summary>Agent verifies</summary>
+- [ ] call it
+</details>
+
+## TO TEST
+Open the app on an iPhone and check the banner
+
+=== HUMAN=0 AGENT=0 UNTAGGED=1 | a numbered step is an untagged item
+## TO TEST
+1. open the app
+
+=== HUMAN=0 AGENT=0 UNTAGGED=1 | a plain bullet is an untagged item
+## TO TEST
+- open the app
+
+=== HUMAN=1 AGENT=0 UNTAGGED=0 | a blockquote under TO TEST is guidance
+## TO TEST
+> To reproduce the bug and verify the fix
+- [ ] [device] on an iPhone
+
+=== HUMAN=0 AGENT=0 UNTAGGED=0 | a section inside a code fence does not count
+Example body:
+```
+## Agent verifies
+- [ ] call it
+```
+
+=== HUMAN=0 AGENT=1 UNTAGGED=0 | a fence closes only on its own delimiter
+````md
+inner example ending in a fence line:
+```
+````
+## Agent verifies
+- [ ] call it
+
+=== HUMAN=1 AGENT=1 UNTAGGED=0 | the org issue template with an agent step filled in
+**Description**
+
+**TO TEST**
+
+<!--
+Only what a person must do. Start each item with one reason tag:
+[device] (physical phone or tablet), [visual] (how it looks),
+[experience] (how it feels to use) or [other: reason].
+"An agent could not reach it" is a valid [other: ...] reason.
+Delete this section if an agent can cover all the testing.
+With nothing to test at all, replace both sections with the
+opt-out line from issues.instructions.md.
+See .github/instructions/issues.instructions.md, Who tests what.
+-->
+
+- [ ] [device]
+
+<details>
+<summary>Agent verifies</summary>
+
+<!--
+Steps a session runs itself after deploy: web client, teacher dashboard,
+API call or a local stack. Keep technical detail in collapsed sections like
+this one; the open part of the issue stays plain and non-technical.
+-->
+
+- [ ] call the endpoint
+
+</details>
+
+=== HUMAN=0 AGENT=1 UNTAGGED=0 | a tag outside TO TEST is not human work
+## Agent verifies
+- [ ] [device] x
+**TESTING PLATFORMS**
+- [ ] Web
+
+=== HUMAN=1 AGENT=0 UNTAGGED=1 | prose inside a collapsed TO TEST is an untagged item
+<details><summary>TO TEST</summary>
+
+- [ ] [device] on an iPhone
+check the banner too
+</details>
+
+=== HUMAN=0 AGENT=1 UNTAGGED=0 | a nested collapsed section ends Agent verifies
+<details><summary>Agent verifies</summary>
+
+- [ ] call it
+<details><summary>Logs</summary>
+
+- [ ] [device] not an agent step
+</details>
+</details>
+
+=== HUMAN=1 AGENT=0 UNTAGGED=0 | a plus-sign checkbox is a checkbox
+## TO TEST
++ [ ] [device] on an iPhone
+
+=== HUMAN=0 AGENT=1 UNTAGGED=0 | a step may start with quoted text
+## Agent verifies
+- [ ] "Send" submits the message on staging

@@ -78,8 +78,12 @@ jobs:
           HEAD = re.compile(
               r"^\s*(?:<details>\s*)?(?:<summary>\s*)?(#+\s*|\*\*)?\s*(?:[^\w\s<#*\-]+\s*)?"
               r"(agent verifies|to test)\b", re.I)
-          BOX = re.compile(r"^\s*[-*]\s+\[[ xX]\]\s*(.*)$")
-          FENCE = re.compile(r"^\s*(```|~~~)")
+          # GitHub renders `-`, `*` and `+` task-list items as checkboxes.
+          BOX = re.compile(r"^\s*[-*+]\s+\[([ xX])\]\s*(.*)$")
+          # A fence opens with 3+ backticks or tildes; it closes only on the same
+          # character, at least as long, with nothing after it, so a ``` line inside
+          # a ```` block stays inside it.
+          FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
           TAG = re.compile(r"^\[(?:device|visual|experience|other:\s*[^\]\s][^\]]*)\]", re.I)
           HASH = re.compile(r"^\s*(#+)\s")
           BOLD_LABEL = re.compile(r"^\s*\*\*[^*]+\*\*:?\s*$")
@@ -97,14 +101,19 @@ jobs:
               """
               agent = tt = untagged = 0
               sec, level = None, 0
-              in_comment = in_fence = False
+              in_comment = False
+              fence = None
               for raw in body.replace("\r", "").split("\n"):
                   line = raw.strip()
                   # A fenced block is an example, never a real section or item.
-                  if FENCE.match(raw):
-                      in_fence = not in_fence
+                  f = FENCE.match(raw)
+                  if fence:
+                      if f and f.group(1)[0] == fence[0] and len(f.group(1)) >= len(fence) \
+                              and not f.group(2).strip():
+                          fence = None
                       continue
-                  if in_fence:
+                  if f:
+                      fence = f.group(1)
                       continue
                   if in_comment:
                       if "-->" in line:
@@ -115,12 +124,17 @@ jobs:
                       continue
                   box = BOX.match(raw)
                   if box:
-                      text = box.group(1).strip()
+                      ticked = box.group(1) != " "
+                      text = box.group(2).strip()
                       if sec == "agent" and text:
                           agent += 1
                       elif sec == "tt":
-                          tt += 1
-                          if not TAG.match(text):
+                          if TAG.match(text):
+                              tt += 1
+                          elif not ticked:
+                              # A ticked untagged item was already done by a person, so
+                              # it adds no work; only an unticked one counts as untagged.
+                              tt += 1
                               untagged += 1
                       continue
                   head = HEAD.match(raw)

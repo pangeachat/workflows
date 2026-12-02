@@ -1,0 +1,28 @@
+name: Test issue-body classifier
+
+# Runs the classifier embedded in reusable-issue-to-test-check.yaml against
+# tests/classify-fixtures.txt, a copy of the shared test set for the body rules
+# (scripts/classify-fixtures.txt in pangeachat/.github). A rule change that
+# reaches one parser and not the other fails here.
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/reusable-issue-to-test-check.yaml
+      - tests/**
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/reusable-issue-to-test-check.yaml
+      - tests/**
+
+permissions:
+  contents: read
+
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Classify every fixture body
+        run: python3 tests/run_classify_fixtures.py
