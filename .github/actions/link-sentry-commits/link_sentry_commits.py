@@ -11,6 +11,7 @@ Sentry's own lookup (`refs`) is not used: it accepted our commits and linked non
 
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 
@@ -18,8 +19,8 @@ SENTRY = "https://us.sentry.io/api/0"
 GITHUB = "https://api.github.com"
 
 
-def request(url, token, body=None):
-    """Return the decoded JSON of a GET, or of a POST when there is a body."""
+def open_url(url, token, body=None):
+    """Send a GET, or a POST when there is a body."""
     call = urllib.request.Request(
         url,
         data=None if body is None else json.dumps(body).encode(),
@@ -29,8 +30,22 @@ def request(url, token, body=None):
             "User-Agent": "link-sentry-commits",
         },
     )
-    with urllib.request.urlopen(call, timeout=30) as response:
+    return urllib.request.urlopen(call, timeout=30)
+
+
+def request(url, token, body=None):
+    with open_url(url, token, body) as response:
         return json.load(response)
+
+
+def pages(url, token):
+    """Yield every item of a Sentry list, fetching the next page only when needed."""
+    while url:
+        with open_url(url, token) as response:
+            yield from json.load(response)
+            link = response.headers.get("Link", "")
+        following = re.search(r'<([^>]+)>; rel="next"; results="true"', link)
+        url = following and following.group(1)
 
 
 def new_commits(releases, sha, compare, head):
@@ -39,9 +54,6 @@ def new_commits(releases, sha, compare, head):
     `compare(base, sha)` lists the commits in `sha` and not in `base`, or None when
     `base` is not a commit of this repository. `head(sha)` returns the one commit.
     """
-    for release in releases:
-        if release["version"] == sha and release.get("lastCommit"):
-            return []  # Staging already linked the commit production now deploys.
     for release in releases:
         last = release.get("lastCommit")
         if release["version"] == sha or not last:
@@ -77,7 +89,19 @@ def main():
     def head(head_sha):
         return request(f"{GITHUB}/repos/{repository}/commits/{head_sha}", github_token)
 
-    releases = request(
+    def already_linked():
+        try:
+            return bool(request(f"{org}/releases/{sha}/", sentry_token)["lastCommit"])
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                return False
+            raise
+
+    # True when production deploys a commit that staging already linked.
+    if already_linked():
+        print(f"{sha} is already linked.")
+        return
+    releases = pages(
         f"{SENTRY}/projects/pangea-chat/{project}/releases/?per_page=100", sentry_token
     )
     commits = new_commits(releases, sha, compare, head)
