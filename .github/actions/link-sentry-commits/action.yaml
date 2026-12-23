@@ -7,11 +7,15 @@ inputs:
   sentry-auth-token:
     description: Sentry organization token
     required: true
+  release:
+    description: Full SHA of the deployed commit, when it can differ from the commit the workflow runs on
+    default: ${{ github.sha }}
 runs:
   using: composite
   steps:
     - shell: bash
       env:
+        RELEASE_SHA: ${{ inputs.release }}
         SENTRY_PROJECT: ${{ inputs.sentry-project }}
         SENTRY_AUTH_TOKEN: ${{ inputs.sentry-auth-token }}
         GITHUB_TOKEN: ${{ github.token }}
