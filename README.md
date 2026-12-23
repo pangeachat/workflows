@@ -9,6 +9,10 @@ This repo exists because **public repos cannot call private reusable workflows, 
 - `reusable-issue-to-test-check.yaml` — TO TEST checklist enforcement on issues. Posts a reminder when an issue closes without a checkbox-style TO TEST list, and applies repo-specific needs-testing labels on close. See the calling pattern in any of the [pangeachat repos that use it](https://github.com/search?q=org%3Apangeachat+%22pangeachat%2Fworkflows%2F.github%2Fworkflows%2Freusable-issue-to-test-check.yaml%22&type=code).
 - `reusable-sync-issue-templates.yaml` — Syncs the caller repo's `.github/ISSUE_TEMPLATE/{bug_report,feature_request,other}.md` from the canonical copies in this repo. Opens (or updates) a PR if drift is detected. Skips `config.yml` and any repo-specific templates.
 
+## Actions
+
+- `link-sentry-commits` — After a deploy, tells Sentry which commits the release contains, so an issue closed by a `Fixes <ISSUE>` commit reopens if the error returns. Run it in its own job after the deploy, with `contents: read`, on a service whose Sentry release is the full commit SHA. It needs a `SENTRY_AUTH_TOKEN` repository secret holding a Sentry organization token.
+
 ## Issue templates
 
 The three canonical issue templates live at `.github/ISSUE_TEMPLATE/`:
