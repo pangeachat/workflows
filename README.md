@@ -11,7 +11,7 @@ This repo exists because **public repos cannot call private reusable workflows, 
 
 ## Actions
 
-- `link-sentry-commits` — After a deploy, tells Sentry which commits the release contains, so an issue closed by a `Fixes <ISSUE>` commit reopens if the error returns. Run it in its own job after the deploy, with `contents: read`, on a service whose Sentry release is the full commit SHA. It needs a `SENTRY_AUTH_TOKEN` repository secret holding a Sentry organization token.
+- `link-sentry-commits` — After a deploy, tells Sentry which commits the release contains, so an issue closed by a `Fixes <ISSUE>` commit reopens if the error returns. Run it in its own job after the deploy, with `contents: read`, on a service whose Sentry release is the full commit SHA. Where a deploy can ship another commit than the one the workflow runs on, pass the deployed one as `release`. It needs a `SENTRY_AUTH_TOKEN` repository secret holding a Sentry organization token.
 
 ## Issue templates
 

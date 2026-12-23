@@ -90,6 +90,16 @@ class NewCommitsTests(unittest.TestCase):
         self.assertEqual(self.compared, ["last"])
 
 
+class FullShaTests(unittest.TestCase):
+    def test_accepts_a_full_sha(self):
+        self.assertEqual(module.full_sha("a1" * 20), "a1" * 20)
+
+    def test_stops_on_anything_else(self):
+        for text in ("", "latest", "a1b2c3d", "a1" * 20 + "\n"):
+            with self.subTest(text), self.assertRaises(SystemExit):
+                module.full_sha(text)
+
+
 class PagesTests(unittest.TestCase):
     def setUp(self):
         self.opened = []

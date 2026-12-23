@@ -55,6 +55,13 @@ def parse_time(text):
     return datetime.fromisoformat(text.replace("Z", "+00:00"))
 
 
+def full_sha(text):
+    """Return the SHA, or stop: Sentry would create a release for any other text."""
+    if not re.fullmatch(r"[0-9a-f]{40}", text):
+        raise SystemExit(f"The release must be a full commit SHA, not {text!r}.")
+    return text
+
+
 def new_commits(releases, sha, compare, head):
     """Return the commits to link to `sha`, given the project's newest-first releases.
 
@@ -90,7 +97,7 @@ def new_commits(releases, sha, compare, head):
 
 
 def main():
-    sha = os.environ["GITHUB_SHA"]
+    sha = full_sha(os.environ["RELEASE_SHA"])
     repository = os.environ["GITHUB_REPOSITORY"]
     project = os.environ["SENTRY_PROJECT"]
     org = f"{SENTRY}/organizations/pangea-chat"
