@@ -77,6 +77,13 @@ class NewCommitsTests(unittest.TestCase):
         known["hotfix"] = ["merge"]
         self.assertEqual(self.run_case(releases, known), ["merge"])
 
+    def test_a_release_made_in_the_same_second_as_the_commit_is_compared(self):
+        hotfix = release("hotfix", "hotfix")
+        hotfix["dateCreated"] = "2026-12-05T00:00:00.500000Z"
+        known = {"staging": ["hotfix", "merge"], "hotfix": ["merge"]}
+        releases = [release("staging", "staging"), hotfix]
+        self.assertEqual(self.run_case(releases, known), ["merge"])
+
     def test_stops_at_releases_older_than_the_commits(self):
         releases = [release("last", "last"), release("old", "old", day=4)]
         self.assertEqual(self.run_case(releases, {"last": ["a"], "old": []}), ["a"])

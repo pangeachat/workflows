@@ -14,6 +14,7 @@ import os
 import re
 import urllib.error
 import urllib.request
+from datetime import datetime
 
 SENTRY = "https://us.sentry.io/api/0"
 GITHUB = "https://api.github.com"
@@ -48,6 +49,12 @@ def pages(url, token):
         url = following and following.group(1)
 
 
+def parse_time(text):
+    """Parse an API timestamp. Sentry sends fractions of a second and GitHub does not,
+    so the two do not compare correctly as text."""
+    return datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+
 def new_commits(releases, sha, compare, head):
     """Return the commits to link to `sha`, given the project's newest-first releases.
 
@@ -66,8 +73,8 @@ def new_commits(releases, sha, compare, head):
             continue
         if commits is not None and (
             not commits
-            or release["dateCreated"]
-            < min(commit["commit"]["committer"]["date"] for commit in commits)
+            or parse_time(release["dateCreated"])
+            < min(parse_time(c["commit"]["committer"]["date"]) for c in commits)
         ):
             break
         missing = compare(last["id"], sha)
