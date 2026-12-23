@@ -17,7 +17,6 @@ import urllib.request
 
 SENTRY = "https://us.sentry.io/api/0"
 GITHUB = "https://api.github.com"
-RELEASES_COMPARED = 20
 
 
 def open_url(url, token, body=None):
@@ -55,15 +54,22 @@ def new_commits(releases, sha, compare, head):
     `compare(base, sha)` lists the commits in `sha` and not in `base`, or None when
     `base` is not a commit of this repository. `head(sha)` returns the one commit.
 
-    A commit in any recent linked release is left out, not only one in the newest:
-    after a production hotfix cut from older code, the newest linked release lacks
-    commits that an earlier staging release already linked.
+    A commit in any linked release is left out, not only one in the newest: after a
+    production hotfix cut from older code, the newest linked release lacks commits
+    that an earlier staging release already linked. The search ends at releases
+    created before the oldest remaining commit, which cannot contain it.
     """
-    commits, compared = None, 0
+    commits = None
     for release in releases:
         last = release.get("lastCommit")
         if release["version"] == sha or not last:
             continue
+        if commits is not None and (
+            not commits
+            or release["dateCreated"]
+            < min(commit["commit"]["committer"]["date"] for commit in commits)
+        ):
+            break
         missing = compare(last["id"], sha)
         if missing is None:
             continue
@@ -72,9 +78,6 @@ def new_commits(releases, sha, compare, head):
         else:
             ids = {commit["sha"] for commit in missing}
             commits = [commit for commit in commits if commit["sha"] in ids]
-        compared += 1
-        if not commits or compared == RELEASES_COMPARED:
-            break
     # With nothing to compare to, this is the project's first linked release.
     return [head(sha)] if commits is None else commits
 

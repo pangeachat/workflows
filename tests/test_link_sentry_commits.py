@@ -15,12 +15,19 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 
-def release(version, last=None):
-    return {"version": version, "lastCommit": {"id": last} if last else None}
+def release(version, last=None, day=9):
+    return {
+        "version": version,
+        "lastCommit": {"id": last} if last else None,
+        "dateCreated": f"2026-12-{day:02}T00:00:00.000000Z",
+    }
 
 
 def commits(*shas):
-    return [{"sha": sha} for sha in shas]
+    return [
+        {"sha": sha, "commit": {"committer": {"date": "2026-12-05T00:00:00Z"}}}
+        for sha in shas
+    ]
 
 
 class NewCommitsTests(unittest.TestCase):
@@ -63,10 +70,17 @@ class NewCommitsTests(unittest.TestCase):
     def test_first_linked_release_sends_only_its_own_commit(self):
         self.assertEqual(self.run_case([release("new")], {}), ["head:new"])
 
-    def test_compares_a_bounded_number_of_releases(self):
-        releases = [release(f"r{n}", f"r{n}") for n in range(50)]
-        self.run_case(releases, {f"r{n}": ["a"] for n in range(50)})
-        self.assertEqual(len(self.compared), module.RELEASES_COMPARED)
+    def test_a_hotfix_merged_back_after_many_releases_is_not_resent(self):
+        releases = [release(f"s{n}", f"s{n}") for n in range(50)]
+        releases.append(release("hotfix", "hotfix", day=6))
+        known = {f"s{n}": ["hotfix", "merge"] for n in range(50)}
+        known["hotfix"] = ["merge"]
+        self.assertEqual(self.run_case(releases, known), ["merge"])
+
+    def test_stops_at_releases_older_than_the_commits(self):
+        releases = [release("last", "last"), release("old", "old", day=4)]
+        self.assertEqual(self.run_case(releases, {"last": ["a"], "old": []}), ["a"])
+        self.assertEqual(self.compared, ["last"])
 
 
 class PagesTests(unittest.TestCase):
