@@ -19,20 +19,39 @@ def release(version, last=None):
     return {"version": version, "lastCommit": {"id": last} if last else None}
 
 
+def commits(*shas):
+    return [{"sha": sha} for sha in shas]
+
+
 class NewCommitsTests(unittest.TestCase):
     def run_case(self, releases, known):
+        """`known` maps a release's commit to the commits "new" has and it lacks."""
         self.compared = []
 
         def compare(base, sha):
-            self.compared.append((base, sha))
-            return known.get(base)
+            self.compared.append(base)
+            return commits(*known[base]) if base in known else None
 
-        return module.new_commits(releases, "new", compare, lambda sha: f"head:{sha}")
+        sent = module.new_commits(
+            releases, "new", compare, lambda sha: {"sha": f"head:{sha}"}
+        )
+        return [commit["sha"] for commit in sent]
 
     def test_sends_only_commits_since_the_last_linked_release(self):
         releases = [release("new"), release("unlinked"), release("old", "old")]
         self.assertEqual(self.run_case(releases, {"old": ["a", "b"]}), ["a", "b"])
-        self.assertEqual(self.compared, [("old", "new")])
+        self.assertEqual(self.compared, ["old"])
+
+    def test_staging_after_a_production_hotfix_does_not_resend_staging_commits(self):
+        # The hotfix was cut from older code, so it lacks s1, which staging linked.
+        releases = [release("hotfix", "hotfix"), release("staging", "staging")]
+        known = {"hotfix": ["s1", "s2"], "staging": ["s2"]}
+        self.assertEqual(self.run_case(releases, known), ["s2"])
+
+    def test_a_hotfix_merged_back_is_not_resent(self):
+        releases = [release("staging", "staging"), release("hotfix", "hotfix")]
+        known = {"staging": ["h1", "s2"], "hotfix": ["s1", "s2"]}
+        self.assertEqual(self.run_case(releases, known), ["s2"])
 
     def test_rollback_sends_nothing(self):
         self.assertEqual(self.run_case([release("newer", "newer")], {"newer": []}), [])
@@ -43,6 +62,11 @@ class NewCommitsTests(unittest.TestCase):
 
     def test_first_linked_release_sends_only_its_own_commit(self):
         self.assertEqual(self.run_case([release("new")], {}), ["head:new"])
+
+    def test_compares_a_bounded_number_of_releases(self):
+        releases = [release(f"r{n}", f"r{n}") for n in range(50)]
+        self.run_case(releases, {f"r{n}": ["a"] for n in range(50)})
+        self.assertEqual(len(self.compared), module.RELEASES_COMPARED)
 
 
 class PagesTests(unittest.TestCase):
